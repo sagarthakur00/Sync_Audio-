@@ -8,7 +8,7 @@ import websockets
 SAMPLE_RATE = 44100
 CHANNELS = 2
 BLOCK = 1024
-PORT_HTTP = 5000
+PORT_HTTP = 5001
 PORT_WS   = 8765
 
 # ------------------ HTTP SERVER ------------------
@@ -32,70 +32,114 @@ HOST = get_ip()
 # ------------------ AUDIO DEVICE PICK ------------------
 def list_devs():
     devs = sd.query_devices()
-    print("\n--- Devices ---")
+    print("\n--- Available Audio Devices ---")
     for i, d in enumerate(devs):
-        print(i, d['name'], "| out:", d['max_output_channels'], "in:", d['max_input_channels'])
+        if d['max_input_channels'] > 0:
+            print(f"{i}: {d['name']} | inputs: {d['max_input_channels']}")
     return devs
 
-def try_wasapi(idx):
+def try_device(idx, channels=CHANNELS):
+    """Try to open an audio input device"""
     try:
-        print(f"Trying WASAPI loopback on {idx}")
-        try:
-            ws = sd.WasapiSettings(loopback=True)
-        except:
-            ws = None
+        print(f"\nAttempting to open device {idx} with {channels} channel(s)...")
         stream = sd.InputStream(
-            device=idx, samplerate=SAMPLE_RATE,
-            channels=CHANNELS, blocksize=BLOCK,
-            dtype="int16", extra_settings=ws
+            device=idx, 
+            samplerate=SAMPLE_RATE,
+            channels=channels, 
+            blocksize=BLOCK, 
+            dtype="int16"
         )
         stream.start()
-        print("WASAPI loopback success", idx)
+        print(f"✓ Successfully opened device {idx}")
         return stream
     except Exception as e:
-        print(f"failed WASAPI {idx}: {e}")
+        print(f"✗ Failed to open device {idx} with {channels} channels: {e}")
+        # Try mono if stereo failed
+        if channels == 2:
+            try:
+                print(f"  Trying device {idx} with 1 channel (mono)...")
+                stream = sd.InputStream(
+                    device=idx, 
+                    samplerate=SAMPLE_RATE,
+                    channels=1, 
+                    blocksize=BLOCK, 
+                    dtype="int16"
+                )
+                stream.start()
+                print(f"✓ Successfully opened device {idx} in mono mode")
+                return stream
+            except Exception as e2:
+                print(f"✗ Mono also failed: {e2}")
         return None
 
-def try_stereo_mix(candidates):
-    for idx in candidates:
-        try:
-            print("Trying Stereo Mix", idx)
-            stream = sd.InputStream(
-                device=idx, samplerate=SAMPLE_RATE,
-                channels=CHANNELS, blocksize=BLOCK, dtype="int16"
-            )
-            stream.start()
-            print("Stereo Mix OK", idx)
-            return stream
-        except:
-            pass
-    return None
-
 devs = list_devs()
-out_candidates = [i for i,d in enumerate(devs) if d['max_output_channels']>0]
-stereo_candidates = [i for i,d in enumerate(devs) if "stereo" in d['name'].lower() or d['max_input_channels']>0]
 
+# Get input devices
+input_devices = [i for i, d in enumerate(devs) if d['max_input_channels'] > 0]
+
+print("\n--- Device Selection ---")
+print("For macOS system audio capture, install BlackHole:")
+print("  https://github.com/ExistentialAudio/BlackHole")
+print("\nOtherwise, select a microphone or input device.\n")
+
+# Try to find BlackHole first (for system audio on macOS)
 stream = None
-for idx in out_candidates:
-    stream = try_wasapi(idx)
-    if stream: break
+blackhole_candidates = [i for i, d in enumerate(devs) if 'blackhole' in d['name'].lower()]
+if blackhole_candidates:
+    print("Found BlackHole device(s)!")
+    for idx in blackhole_candidates:
+        stream = try_device(idx)
+        if stream:
+            break
+
+# If no BlackHole, try default input device
+if not stream:
+    try:
+        default_input = sd.query_devices(kind='input')
+        default_idx = default_input['index'] if isinstance(default_input, dict) else None
+        if default_idx is not None:
+            print(f"\nUsing default input device: {default_input['name']}")
+            stream = try_device(default_idx)
+    except:
+        pass
+
+# Last resort: try all input devices
+if not stream and input_devices:
+    print("\nTrying all available input devices...")
+    for idx in input_devices:
+        stream = try_device(idx)
+        if stream:
+            break
 
 if not stream:
-    print("\nLoopback failed → trying Stereo Mix fallback")
-    stream = try_stereo_mix(stereo_candidates)
-
-if not stream:
-    print("No audio source found. Enable Stereo Mix or WASAPI loopback in Windows sound.")
+    print("\n❌ No audio input device could be opened.")
+    print("Please ensure you have:")
+    print("  1. A working microphone or audio input device")
+    print("  2. BlackHole installed (for system audio capture)")
+    print("  3. Proper audio permissions granted to Python")
     sys.exit(1)
+
+print(f"\n✓ Audio stream ready!")
+
+# Detect if stream is mono and needs conversion
+stream_channels = stream.channels
 
 # ------------------ MULTI-CLIENT WS STREAM ------------------
 clients = set()
 
 async def audio_broadcast():
-    """Continuously capture system audio once and send to all clients."""
+    """Continuously capture audio and send to all clients."""
+    import numpy as np
     while True:
         frames, _ = stream.read(BLOCK)
-        raw = frames.tobytes()
+        
+        # Convert mono to stereo if needed
+        if stream_channels == 1:
+            # Duplicate mono channel to create stereo
+            stereo_frames = np.column_stack((frames, frames))
+            raw = stereo_frames.tobytes()
+        else:
+            raw = frames.tobytes()
 
         for ws in list(clients):
             try:

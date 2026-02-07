@@ -1,129 +1,125 @@
-# Sexy Audio Streamer
+# 🎵 Sync Audio
 
-**Stream your Windows system audio over LAN to any device via browser. No apps. No drivers. WASAPI loopback.**
+Stream audio from your computer to multiple devices on the same network in real-time. Perfect for house parties, shared listening sessions, or syncing audio across rooms!
 
-## Features
+![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
+![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-lightgrey.svg)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-* **Real-time PC audio streaming** to your phone, tablet, or another PC.
-* **Browser-based:** Works instantly inside any modern browser (WebAudio + WebSocket).
-* **Zero-installation on Client:** Just a web page!
-* **WASAPI Loopback:** Captures system audio output directly from the sound card, requiring **no microphone** (Stereo Mix is also supported).
-* **Multi-Client Streaming:** Stream to multiple devices simultaneously.
-* **Beautiful UI:** Clean, responsive player interface.
-* **Robust Connection:** Features auto-reconnect and queue buffering.
+## ✨ Features
 
----
+- 🔊 **Real-time audio streaming** over local network
+- 📱 **Multi-device support** - Connect phones, tablets, laptops
+- 🎨 **Beautiful UI** - Modern glassmorphism design
+- ⚡ **Low latency** - Optimized WebSocket streaming
+- 🖥️ **Cross-platform** - Works on Windows & macOS
 
-## Installation
+## 📸 Preview
+
+The client features a sleek, modern interface with animated visualizations:
+
+- Glass-effect card design
+- Animated audio waveform bars
+- One-click play/pause functionality
+- Real-time connection status
+
+## 🚀 Quick Start
 
 ### Prerequisites
 
-* Python 3.x
-* Windows OS (Required for WASAPI functionality).
+- Python 3.8 or higher
+- All devices must be on the **same WiFi network**
 
-### Setup Steps
+### Installation
 
-1.  **Clone the Repository:**
-    ```bash
-    git clone https://github.com/Mayurkoli8/PartyOn.git
-    cd partyon
-    ```
-2.  **Install Dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-3.  **Enable WASAPI Loopback (Recommended):**
-    * Open your **Windows Sound Panel** (Recording tab).
-    * Ensure **"Show Disabled Devices"** is checked.
-    * Enable **"Stereo Mix,"** or verify that the main playback device's loopback functionality is accessible by the application.
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/sagarthakur00/Sync_Audio-.git
+   cd Sync_Audio-
+   ```
 
----
+2. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-##  Usage
+3. **Run the server**
+   ```bash
+   python server.py
+   ```
 
-### Starting the Server
+4. **Connect from other devices**
+   - Open the URL shown in terminal (e.g., `http://192.168.1.3:5001`)
+   - Click "Play Stream" to start listening!
 
-Use the standard command or the auto-restart script:
+## 🎧 Platform-Specific Setup
 
-1.  **Standard Python Command:**
-    ```bash
-    python server.py
-    ```
-2.  **Windows Auto-Restart Script (Recommended):**
-    ```bash
-    sexy-audio.bat
-    ```
+### Windows
+- **WASAPI Loopback** is used automatically for system audio capture
+- If it fails, enable **Stereo Mix** in Sound Settings:
+  1. Right-click speaker icon → Sounds → Recording tab
+  2. Right-click → Show Disabled Devices
+  3. Enable "Stereo Mix"
 
-### Connecting from a Client Device
+### macOS
+- Install **[BlackHole](https://github.com/ExistentialAudio/BlackHole)** for system audio capture
+- Without BlackHole, the microphone will be used as input
+- If port 5000 is busy (AirPlay), the server uses port 5001
 
-1.  Find your PC's **local IP Address**.
-2.  Open a browser (on any device) and navigate to:
-    ```
-    http://YOUR-PC-IP:5000
-    ```
-3.  Click the **"Play Stream"** button on the page.
+## 📁 Project Structure
 
----
-
-## Tech Stack
-
-| Component | Technology | Role |
-| :--- | :--- | :--- |
-| **Backend** | Python (Flask, WebSockets, sounddevice) | Audio capture, web hosting, and stream management. |
-| **Frontend** | WebAudio API, HTML/CSS/JS | Audio decoding and playback in the client browser. |
-
----
-
-## File Structure
-```bash
-    client.html     # Player UI
-    server.py       # Audio capture + stream server
-    sexy-audio.bat  # Auto restart batch
-    requirements.txt
-    README.md
-    LICENSE
+```
+Sync_Audio/
+├── server.py         # Main server (HTTP + WebSocket)
+├── client.html       # Web client interface
+├── requirements.txt  # Python dependencies
+├── README.md         # Documentation
+└── sexy audio.bat    # Windows auto-restart script
 ```
 
+## 🔧 Configuration
+
+Edit these constants in `server.py` to customize:
+
+```python
+SAMPLE_RATE = 44100   # Audio sample rate
+CHANNELS = 2          # Stereo audio
+BLOCK = 1024          # Buffer size
+PORT_HTTP = 5001      # Web server port
+PORT_WS = 8765        # WebSocket port
+```
+
+## 🌐 How It Works
+
+1. **Server** captures system/microphone audio using `sounddevice`
+2. Audio is streamed via **WebSocket** to all connected clients
+3. **Web Audio API** plays the stream in real-time on client browsers
+4. Flask serves the beautiful HTML client interface
+
+## 🛠️ Dependencies
+
+- `Flask` - HTTP server
+- `websockets` - Real-time audio streaming
+- `sounddevice` - Audio capture
+- `numpy` - Audio processing
+
+## 🤝 Contributing
+
+Contributions are welcome! Feel free to:
+- Report bugs
+- Suggest features
+- Submit pull requests
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 👨‍💻 Author
+
+**Sagar Thakur** - [GitHub](https://github.com/sagarthakur00)
+
 ---
 
-## Windows Setup Tips
-
-* **No Sound:** Confirm that a loopback device (like Stereo Mix) is **Enabled** in the Windows Sound Recording panel.
-* **Connection Errors:** Check your **Windows Firewall** settings to ensure port **5000** is open for `server.py`.
-
-## License
-
-MIT — Free to use and modify.
-
----
-
-##  Connect With Me
-
-I'm actively building AI, automation & networking tools.  
-Reach out if you’d like to collaborate or contribute.
-
-<div align="left">
-
-<a href="https://github.com/mayurkoli8" target="_blank">
-<img src="https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white" />
-</a>
-
-<a href="https://www.linkedin.com/in/mayur-koli-484603215/" target="_blank">
-<img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" />
-</a>
-
-
-<a href="https://instagram.com/mentesa.live" target="_blank">
-<img src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white" />
-</a>
-
-<a href="mailto:kolimohit9595@gmail.com">
-<img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white" />
-</a>
-
-</div>
-
----
-
-### 💬 Want to improve this project?
-Open an issue or start a discussion — PRs welcome ⚡
+<p align="center">
+  Made with ❤️ for music lovers everywhere
+</p>
